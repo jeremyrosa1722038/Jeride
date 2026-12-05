@@ -226,6 +226,15 @@ h3{font-size:18px}
 .prev-map .leaflet-container{height:100%;background:var(--panel2)}
 .leaflet-control-attribution{font-size:10px!important}
 .ritem .sbtn{flex:none}
+/* iOS 12 (Safari 12) : dans la fenêtre « Quelle séance ? », les éléments d'une boîte flex en colonne
+   à hauteur limitée se faisaient écraser (carte d'aperçu, listes, filtres) au lieu de défiler,
+   et les mini-profils SVG élargissaient les lignes au-delà de l'écran. */
+.mbox{-webkit-overflow-scrolling:touch}
+.mbox>*,#chLib>*,#chProg>*,#chPrev>*,.rlist>*{-webkit-flex-shrink:0;flex-shrink:0}
+.ritem .go2{min-width:0;overflow:hidden}
+.ritem .go2 svg,#chPrev>svg{max-width:100%}
+#chPrev .prev-map{min-height:300px}
+#chPrev .steps{min-height:0}
 </style>
 <style>/* required styles */
 
