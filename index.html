@@ -235,6 +235,37 @@ h3{font-size:18px}
 .mbox>*,#chLib>*,#chProg>*,#chPrev>*,.rlist>*{-webkit-flex-shrink:0;flex-shrink:0}
 .ritem .go2{min-width:0;overflow:hidden}
 .ritem .go2 svg,#chPrev>svg{max-width:100%}
+/* ---------- écran de fin de sortie (façon Strava) : carte en haut, résumé en dessous ----------
+   iOS 12 : pas de « gap » en flex (marges à la place), carte en position absolue (hauteur % fiable). */
+.fin{position:fixed;top:0;right:0;bottom:0;left:0;z-index:8;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.fin-map{position:relative;z-index:0;height:42vh;min-height:230px;flex:none;background:var(--panel2);overflow:hidden}
+#finMap{position:absolute;top:0;right:0;bottom:0;left:0}
+#finMap.leaflet-container{background:var(--panel2)}
+.fin-chart{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;padding:74px 16px 30px}
+.fin-chart .lbl{margin-bottom:6px}
+.fin-chart>div:last-child{flex:1;min-height:0}
+.fin-chart svg{width:100%;height:100%;min-height:120px;display:block}
+.fin-x{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;z-index:1001;width:48px;height:48px;border-radius:50%;background:rgba(20,26,38,.78);color:#fff;font-size:20px;font-weight:800;border:1px solid rgba(255,255,255,.18)}
+.fin-sheet{position:relative;z-index:1;flex:none;margin-top:-18px;background:var(--panel);border-radius:20px 20px 0 0;padding:10px 20px calc(26px + env(safe-area-inset-bottom));min-height:60vh}
+.fin-grip{width:48px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 16px}
+.fin-who{display:flex;align-items:center}
+.fin-av{width:54px;height:54px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:27px;flex:none;margin-right:14px}
+.fin-who b{font-size:18px}.fin-who .m{color:var(--mut);font-size:14px;margin-top:3px}
+.fin h1{font-size:30px;font-weight:800;margin:18px 0 14px;line-height:1.15}
+.fin-ban{display:flex;align-items:center;background:var(--panel2);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.fin-ban .ic{font-size:30px;flex:none;margin-right:14px}.fin-ban b{display:block;font-size:16px}.fin-ban span{color:var(--mut);font-size:14px}
+.fin-grid{display:grid;grid-template-columns:1fr 1fr;grid-gap:24px 10px;gap:24px 10px;padding:16px 0 6px;text-align:center}
+.fin-grid .fl{color:var(--mut);font-size:14px;font-weight:600}
+.fin-grid .fv{font-size:30px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fin-grid .fv small{font-size:18px;font-weight:700;margin-left:4px}
+.fin-btns{display:flex;flex-wrap:wrap;margin:18px -5px 0}
+.fin-btns>*{margin:5px;flex:1 1 170px}
+.fin-btns .btn{flex:1 1 100%;height:58px}
+@media (min-width:900px) and (orientation:landscape){
+ .fin{flex-direction:row;overflow:hidden}.fin-map{flex:1.15;height:auto}
+ .fin-sheet{flex:1;margin:0;border-radius:0;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;padding-top:24px}.fin-grip{display:none}}
+@media (prefers-reduced-motion:no-preference){.fin.on .fin-sheet{animation:finUp .45s ease-out}}
+@keyframes finUp{from{-webkit-transform:translateY(40px);transform:translateY(40px);opacity:0}to{-webkit-transform:none;transform:none;opacity:1}}
 #chPrev .prev-map{min-height:300px}
 #chPrev .steps{min-height:0}
 </style>
@@ -1008,7 +1039,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
      <div class="row"><button class="sbtn" onclick="setTheme('dark')">🌙 Fond noir</button><button class="sbtn" onclick="setTheme('light')">☀️ Fond blanc</button></div>
      <h3 style="margin-top:8px">Profil</h3>
      <div class="kv"><b>Âge (zones de fréquence cardiaque)</b><span><input id="age" type="number" min="10" max="99" style="width:80px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt)"></span>
-     <b>FC max estimée</b><span id="fcmax">--</span></div>
+     <b>FC max estimée</b><span id="fcmax">--</span>
+     <b>Poids (calcul des calories)</b><span><input id="poids" type="number" min="30" max="200" style="width:80px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt)"> kg</span></div>
      <h3 style="margin-top:8px">Puissance de référence (FTP)</h3>
      <p style="color:var(--mut);font-size:13px">Les programmes sont calculés en % de ta FTP (puissance tenable environ 1 h). Pas de valeur ? Lance le programme « Test FTP » : l'appli la calculera.</p>
      <div class="kv"><b>FTP</b><span><input id="ftp" type="number" min="60" max="500" style="width:90px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt)"> W</span></div>
@@ -1111,10 +1143,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="row"><button class="sbtn" onclick="copyLog()">📋 Copier le journal</button></div>
  </div>
 </div>
+<div class="fin" id="fin"></div>
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const APPV='v5.7 — 06/12/2026';
+const APPV='v5.8 — 09/12/2026';
 try{document.getElementById('appVer').textContent=APPV}catch(e){}
 /* ---------- utilitaires ---------- */
 const $=id=>document.getElementById(id);
@@ -1149,6 +1182,13 @@ function paintCran(){[...nb.children].forEach((b,i)=>b.classList.toggle('on',i+1
 let age=ls.get('age',40);$('age').value=age;
 const fcMax=()=>Math.round(208-0.7*age);
 function updAge(){age=+$('age').value||40;ls.set('age',age);$('fcmax').textContent=fcMax()+' BPM'}$('age').onchange=updAge;updAge();
+let poids=ls.get('poids',75);$('poids').value=poids;$('poids').onchange=()=>{const v=+$('poids').value;poids=v>=30&&v<=200?v:75;ls.set('poids',poids)};
+/* Calories estimées. Avec la puissance du vélo : travail fourni en kJ ≈ kcal dépensées (rendement du corps ≈ 24 %).
+   Sans puissance (vélo qui n'envoie que la vitesse) : équivalent MET selon la vitesse moyenne × poids × durée. */
+const metFor=v=>v<16?4:v<19?6.8:v<22?8:v<25?10:v<30?12:15.8;
+function kcalEst(s){const n=s.pts.length,np=s.np!=null?s.np:s.pts.filter(x=>x.p>0).length;
+ if(np>=n*.5||s.el<30||!s.dist)return{k:Math.round(s.kj),src:'puissance'};
+ return{k:Math.round(metFor(s.dist/s.el*3.6)*poids*s.el/3600),src:'vitesse'}}
 function hrZone(hr){if(!hr)return'';const p=hr/fcMax();return p<.6?'Zone 1':p<.7?'Zone 2':p<.8?'Zone 3':p<.9?'Zone 4':'Zone 5'}
 
 /* ---------- Bluetooth : constantes ---------- */
@@ -1332,7 +1372,7 @@ function toggleDemo(){
 /* ---------- séance ---------- */
 let sess=null,running=false,lastTick=0,wake=null;
 let route=null;
-function newSession(r){return{id:Date.now(),start:new Date().toISOString(),name:r?r.name:'Séance libre',routeId:r?r.id:null,routeDist:r?r.dist:null,el:0,dist:0,kj:0,gain:0,pts:[]}}
+function newSession(r){return{id:Date.now(),start:new Date().toISOString(),name:r?r.name:'Séance libre',routeId:r?r.id:null,routeDist:r?r.dist:null,el:0,dist:0,kj:0,np:0,gain:0,pts:[]}}
 async function keepAwake(on){try{if(on&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen');else if(wake){wake.release();wake=null}}catch(e){}}
 function startPause(){
  if(!sess){openChoice();return}
@@ -1356,12 +1396,19 @@ function startWith(r){
  ['touchend','touchcancel','mouseup','mouseleave'].forEach(ev=>b.addEventListener(ev,up));})();
 async function finish(){
  if(!sess)return;running=false;keepAwake(false);
- const s=sess;sess=null;$('bStop').disabled=true;$('bStart').innerHTML='▶ Démarrer';$('bStart').classList.add('go');
+ const s=sess,r=route;sess=null;$('bStop').disabled=true;$('bStart').innerHTML='▶ Démarrer';$('bStart').classList.add('go');
  if(s.pts.length<10){toast('Séance trop courte, non enregistrée');resetDash();return}
- delete s._fin;summarize(s);await DB.put(s);toast('Séance enregistrée ✓ ('+fr(s.dist/1000,2)+' km)');resetDash();
+ delete s._fin;delete s._pfin;
+ if(s.name==='Séance libre')s.name=autoName(s.start);
+ // tracé réellement parcouru (allégé), pour la carte de la sortie dans JeFIT
+ if(r&&r.id!=='test'&&hasLL(r))try{s.trk=doneTrack(r,Math.min(s.dist,r.dist),150)}catch(e){}
+ summarize(s);await DB.put(s);resetDash();showFin(s,r);
 }
+/* nom automatique comme Strava : « Sortie vélo le midi », « … dans l'après-midi »… */
+function autoName(iso){const h=new Date(iso).getHours();return 'Sortie vélo '+(h<5?'de nuit':h<11?'le matin':h<14?'le midi':h<18?'dans l’après-midi':h<22?'le soir':'de nuit')}
 function summarize(s){const P=s.pts,avg=k=>{const v=P.map(p=>p[k]).filter(x=>x!=null&&x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null},max=k=>Math.max(0,...P.map(p=>p[k]||0));
- s.sum={dur:s.el,dist:s.dist,kcal:Math.round(s.kj),gain:Math.round(s.gain||0),pAvg:avg('p'),pMax:max('p'),hrAvg:avg('hr'),hrMax:max('hr'),cadAvg:avg('c'),spdAvg:s.el?s.dist/s.el*3.6:0,spdMax:max('v')}}
+ const ke=kcalEst(s);
+ s.sum={dur:s.el,dist:s.dist,kcal:ke.k,kcalSrc:ke.src,gain:Math.round(s.gain||0),pAvg:avg('p'),pMax:max('p'),hrAvg:avg('hr'),hrMax:max('hr'),cadAvg:avg('c'),spdAvg:s.el?s.dist/s.el*3.6:0,spdMax:max('v')}}
 function resetDash(){const mx=document.querySelector('.maxi');if(mx)toggleMaxi(mx.id);Street.last=null;Street.cur=null;Street.zone=null;Street.zoneErr=0;if(rideMap){rideMap.destroy();rideMap=null}route=null;prog=null;$('progPanel').style.display='none';$('routePanel').style.display='none';$('livePanel').style.display='flex';$('clock').textContent='00:00:00';['mDist'].forEach(i=>$(i).textContent='0,00');$('mKcal').textContent='0';$('mAvg').textContent='--';$('mPavg').textContent='--';$('mPmax').textContent='--';drawLive()}
 
 // boucle 1 seconde
@@ -1372,7 +1419,7 @@ setInterval(()=>{
  if(sess&&running){
   const dt=lastTick?Math.min(3,(now-lastTick)/1000):1;
   sess.el+=dt;const v=live.spd||0,p=live.power||0;
-  const d0=sess.dist;sess.dist+=v/3.6*dt;sess.kj+=p*dt/1000;
+  const d0=sess.dist;sess.dist+=v/3.6*dt;sess.kj+=p*dt/1000;if(p>0)sess.np=(sess.np||0)+1;
   let e=null,g=null;
   if(route){const a=Math.min(d0,route.dist),b=Math.min(sess.dist,route.dist);e=eAt(route,b);sess.gain+=Math.max(0,e-eAt(route,a));g=gAt(route,b);
    if(sess.dist>=route.dist&&!sess._fin){sess._fin=true;toast('🏁 Arrivée ! Parcours terminé — bravo !',5000)}}
@@ -1386,7 +1433,7 @@ function paint(){
  $('mP').innerHTML=fr(live.power)+'<span class="unit">W</span>';$('pBar').style.width=Math.min(100,(live.power||0)/4)+'%';
  $('mHr').textContent=fr(live.hr);$('mHrZ').textContent=(hrZone(live.hr)?hrZone(live.hr)+' · ':'')+'BPM';
  $('mCad').textContent=fr(live.cad);$('mSpd').textContent=fr(live.spd,1);
- if(sess){$('clock').textContent=hms(sess.el);$('mDist').textContent=fr(sess.dist/1000,2);$('mKcal').textContent=fr(sess.kj);
+ if(sess){$('clock').textContent=hms(sess.el);$('mDist').textContent=fr(sess.dist/1000,2);$('mKcal').textContent=fr(kcalEst(sess).k);
   $('mAvg').textContent=sess.el>5?fr(sess.dist/sess.el*3.6,1):'--';
   const ps=sess.pts.map(x=>x.p).filter(x=>x>0);if(ps.length){$('mPavg').textContent=Math.round(ps.reduce((a,b)=>a+b,0)/ps.length);$('mPmax').textContent=Math.max(...ps)}}
  if(prog)drawProg();else if(route){drawRoute();if(rideMap)rideMap.update(Math.min(sess?sess.dist:0,route.dist));Street.kick()}else drawLive();
@@ -1491,6 +1538,11 @@ function trackOf(r){if(r._trk)return r._trk;const L=r.ll?r.ll:r.pts.map(p=>[p[2]
  const k=c[c.length-1]?r.dist/c[c.length-1]:1;r._trk={ll:L,cum:c.map(x=>x*k)};return r._trk}
 function posAt(r,d){const T=trackOf(r),C=T.cum,L=T.ll;if(d<=0)return L[0];if(d>=C[C.length-1])return L[L.length-1];let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}
  const f=(d-C[lo])/((C[hi]-C[lo])||1);return[L[lo][0]+(L[hi][0]-L[lo][0])*f,L[lo][1]+(L[hi][1]-L[lo][1])*f]}
+/* portion du parcours réellement faite (0 → d mètres), au plus « max » points */
+function doneTrack(r,d,max){const T=trackOf(r),C=T.cum;let i=0;while(i<C.length&&C[i]<=d)i++;
+ const ll=T.ll.slice(0,i).concat([posAt(r,d)]),st=Math.max(1,Math.ceil(ll.length/max)),o=[];
+ for(let k=0;k<ll.length;k+=st)o.push(ll[k]);if(o[o.length-1]!==ll[ll.length-1])o.push(ll[ll.length-1]);
+ return o.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)])}
 /* Fonds de carte SANS clé API (CARTO renvoie désormais « API KEY REQUIRED »).
    1er choix : Esri ; secours automatique : OpenTopoMap si les tuiles Esri ne chargent pas. */
 const TILES={
@@ -1501,13 +1553,22 @@ const TILES={
 const tileDef=()=>ls.get('sat',false)?TILES.sat:TILES[document.documentElement.dataset.theme==='light'?'light':'dark'];
 function makeMap(el,r,o){
  if(typeof L==='undefined')return null;
- const map=L.map(el,{zoomControl:true,attributionControl:true,tap:true});
+ const map=L.map(el,{zoomControl:o.fin==null,attributionControl:true,tap:true});
  let tl=null,usingBackup=false,errs=0;
  function setTiles(d){if(tl)map.removeLayer(tl);errs=0;
   tl=L.tileLayer(d.url,{subdomains:'abc',maxZoom:19,maxNativeZoom:d.nz,attribution:d.att}).addTo(map);
   tl.on('tileerror',()=>{if(!usingBackup&&++errs>=4){usingBackup=true;log('Carte : fond principal indisponible → fond de secours');setTiles(TILES.backup)}})}
  setTiles(tileDef());
  const T=trackOf(r);
+ if(o.fin!=null){ // écran de fin : seulement le trajet parcouru, départ vert, drapeau à l'arrivée
+  const ll=doneTrack(r,o.fin,1e9),end=ll[ll.length-1];
+  L.polyline(ll,{color:'#000',weight:10,opacity:.3}).addTo(map);
+  const ln=L.polyline(ll,{color:'#ff5f0a',weight:6,opacity:1}).addTo(map);
+  L.circleMarker(ll[0],{radius:9,color:'#fff',weight:3,fillColor:'#2ee59d',fillOpacity:1}).addTo(map).bindTooltip('Départ');
+  L.marker(end,{icon:L.divIcon({className:'flag',html:'🏁',iconSize:[24,24],iconAnchor:[4,22]})}).addTo(map).bindTooltip('Arrivée');
+  const fit=()=>{if(o.fin>40)map.fitBounds(ln.getBounds(),{padding:[36,36]});else map.setView(end,15)};fit();
+  const api={map,update(){},recenter(){fit()},setTheme(){if(!usingBackup)setTiles(tileDef())},destroy(){allMaps.delete(api);map.remove()}};
+  allMaps.add(api);setTimeout(()=>{map.invalidateSize();fit()},120);return api}
  L.polyline(T.ll,{color:'#000',weight:9,opacity:.25}).addTo(map);
  const all=L.polyline(T.ll,{color:'#ff9a3c',weight:5,opacity:.55}).addTo(map);
  const done=L.polyline([],{color:'#ff5f0a',weight:6,opacity:1}).addTo(map);
@@ -1824,10 +1885,11 @@ function renderCal(){
  for(let i=1;i<=nd;i++){const k=calY+'-'+pad(calM+1)+'-'+pad(i),m=byDay[k];const sz=m?Math.round(5+Math.min(1,m/3600)*7):0;
   g+=`<div class="dy${m?' has':''}${k===today?' today':''}${k===selDay?' sel':''}" ${m?`onclick="pickDay('${k}')"`:''}>${i}${m?`<i style="width:${sz}px;height:${sz}px"></i>`:''}</div>`}
  // série de semaines consécutives avec au moins une séance
- const wk=new Set(cache.map(s=>monday(s.start).getTime()));let w=monday(new Date());if(!wk.has(w.getTime()))w.setDate(w.getDate()-7);let n=0;while(wk.has(w.getTime())){n++;w.setDate(w.getDate()-7)}
+ const n=streakWeeks(cache);
  const ms=cache.filter(s=>{const d=new Date(s.start);return d.getFullYear()===calY&&d.getMonth()===calM}).length;
  $('cal').innerHTML=`<div class="calh"><button onclick="calNav(-1)">‹</button><b style="font-size:17px;text-transform:capitalize">${first.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><button onclick="calNav(1)">›</button></div><div class="calg">${g}</div>
  <div class="streak">🔥 Série : <b>${n} semaine${n>1?'s':''}</b> d'affilée · ${ms} séance${ms>1?'s':''} ce mois-ci</div>`}
+function streakWeeks(list){const wk=new Set(list.map(s=>monday(s.start).getTime()));let w=monday(new Date());if(!wk.has(w.getTime()))w.setDate(w.getDate()-7);let n=0;while(wk.has(w.getTime())){n++;w.setDate(w.getDate()-7)}return n}
 function calNav(k){calM+=k;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}renderCal()}
 /* Toucher une colonne orange (ou sa date) : affiche les sorties de cette semaine, comme dans JeFIT */
 function pickWeek(t){const n=cache.filter(s=>new Date(s.start)>=t&&new Date(s.start)<t+7*864e5).length;if(selWeek!==t&&!n){toast('Aucune sortie cette semaine-là');return}
@@ -1872,6 +1934,49 @@ function bigChart(P,k){
 async function delSess(id){if(!confirmTap('del'+id,'Touche encore « Supprimer » pour confirmer'))return;await DB.del(id);selId=null;$('hDet').innerHTML='';renderHist();toast('Séance supprimée')}
 const taps={};function confirmTap(k,msg){const n=Date.now();if(taps[k]&&n-taps[k]<3000){delete taps[k];return true}taps[k]=n;toast(msg);return false}
 async function renameSess(id){const s=cache.find(x=>x.id===id);const n=prompt('Nom de la séance',s.name);if(n){s.name=n.trim()||s.name;await DB.put(s);renderHist()}}
+
+/* ---------- écran de fin de sortie (façon Strava) ----------
+   Carte du trajet parcouru (ou courbe si séance sans parcours), titre, date, bandeaux (parcours, records, série),
+   puis les chiffres : distance, vitesse moyenne, durée, D+, calories estimées, puissance, cadence, FC. */
+let finMap=null,finS=null;
+const escH=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function jfP(){try{return window.parent!==window&&window.parent.JF||null}catch(e){return null}}
+async function showFin(s,r){
+ finS=s;cache=await DB.all();
+ const S=s.sum,F=$('fin'),P=jfP(),d=new Date(s.start);
+ let who='';try{who=P&&P.name?P.name():''}catch(e){}
+ const when=(dkey(new Date())===dkey(d)?'Aujourd’hui':d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+ const map=!!(r&&r.id!=='test'&&hasLL(r)&&typeof L!=='undefined');
+ const ck=s.pts.some(p=>p.e!=null)?'e':s.pts.some(p=>p.p>0)?'p':'v';
+ const it=(l,v,u)=>`<div><div class="fl">${l}</div><div class="fv">${v}${u?'<small>'+u+'</small>':''}</div></div>`;
+ const durF=S.dur>=3600?hms(S.dur):pad(Math.floor(S.dur/60))+':'+pad(Math.floor(S.dur%60));
+ const g=it('Distance',fr(S.dist/1000,2),'km')+it('Vitesse moyenne',fr(S.spdAvg,1),'km/h')+it('Durée',durF)
+  +(S.gain?it('Dénivelé positif',fr(S.gain),'m'):'')+it(S.kcalSrc==='vitesse'?'Calories (estimées)':'Calories',fr(S.kcal),'kcal')
+  +(S.pAvg?it('Puissance moy.',fr(S.pAvg),'W'):'')+(S.cadAvg?it('Cadence moy.',fr(S.cadAvg),'rpm'):'')
+  +(S.hrAvg?it('FC moyenne',fr(S.hrAvg),'bpm'):'')+(S.spdMax?it('Vitesse max',fr(S.spdMax,1),'km/h'):'');
+ const n=streakWeeks(cache),oth=cache.filter(x=>x.id!==s.id&&x.sum),recs=[];
+ if(oth.length)[['dist','Plus longue distance'],['dur','Plus longue durée'],['pAvg','Meilleure puissance moyenne'],['gain','Plus gros dénivelé']].forEach(a=>{const v=S[a[0]]||0;if(v>0&&oth.every(x=>(x.sum[a[0]]||0)<v))recs.push(a[1])});
+ const ban=(ic,t,sub)=>`<div class="fin-ban"><span class="ic">${ic}</span><div><b>${t}</b><span>${sub}</span></div></div>`;
+ let bans='';
+ if(r)bans+=s.dist>=r.dist?ban('🏁','Parcours terminé !',escH(r.name)+' · '+fr(r.dist/1000,1)+' km bouclés')
+  :ban('🚩','km '+fr(s.dist/1000,1)+' sur '+fr(r.dist/1000,1),'Il restait '+fr((r.dist-s.dist)/1000,1)+' km sur '+escH(r.name));
+ if(recs.length)bans+=ban('🏆','Nouveau record !',recs.join(' · '));
+ if(n>=2)bans+=ban('🔥','Série de '+n+' semaines d’affilée !','Une sortie par semaine suffit pour la garder.');
+ else if(n===1)bans+=ban('🔥','Ta série démarre !','Refais une sortie la semaine prochaine pour l’allonger.');
+ const chart=map?'':`<div class="fin-chart"><div class="lbl">${{e:'Profil de la sortie (altitude)',p:'Puissance',v:'Vitesse'}[ck]}</div><div>${bigChart(s.pts,ck).replace('id="gc"','id="gcF"').replace('url(#gc)','url(#gcF)')}</div></div>`;
+ F.innerHTML=`<div class="fin-map">${map?'<div id="finMap"></div>':chart}<button class="fin-x" onclick="closeFin()" aria-label="Fermer">✕</button></div>
+ <div class="fin-sheet"><div class="fin-grip"></div>
+  <div class="fin-who"><div class="fin-av">🚴</div><div><b>${escH(who||'Ta sortie vélo')}</b><div class="m">🚴 ${when} · JeRIDE</div></div></div>
+  <h1 id="finTitle">${escH(s.name)}</h1>${bans}
+  <div class="fin-grid">${g}</div>
+  <div class="fin-btns"><button class="btn go" onclick="closeFin()">✓ Terminer</button>${P&&P.close?'<button class="sbtn pri" onclick="closeFin();jfP().close()">← Voir dans JeFIT</button>':''}<button class="sbtn" onclick="finDetail()">📊 Détails</button><button class="sbtn" onclick="exportTcx(${s.id})">⬆️ Strava (.tcx)</button><button class="sbtn" onclick="finRename()">✏️ Renommer</button></div>
+ </div>`;
+ F.style.display='flex';F.scrollTop=0;F.classList.add('on');
+ if(map)setTimeout(()=>{if(finMap)finMap.destroy();finMap=makeMap('finMap',r,{fin:Math.min(s.dist,r.dist)})},30);
+}
+function closeFin(){if(finMap){finMap.destroy();finMap=null}const F=$('fin');F.classList.remove('on');F.style.display='none';F.innerHTML='';finS=null}
+function finDetail(){const id=finS&&finS.id;closeFin();if(id==null)return;selId=id;selDay=null;selWeek=null;const b=document.querySelector('.tabs button[data-v="hist"]');if(b)b.click()}
+async function finRename(){const s=finS;if(!s)return;const n=prompt('Nom de la sortie',s.name);if(n&&n.trim()){s.name=n.trim();await DB.put(s);const c=cache.find(x=>x.id===s.id);if(c)c.name=s.name;$('finTitle').textContent=s.name;toast('Sortie renommée ✓')}}
 
 /* ---------- export / partage ---------- */
 async function shareFile(name,text,type){
